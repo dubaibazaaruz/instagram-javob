@@ -1,0 +1,44 @@
+name: Instagram javob
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = sinov (hech narsa yubormaydi), 0 = jonli"
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-javob
+  cancel-in-progress: false
+
+jobs:
+  javob:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kommentlarga javob berish
+        env:
+          PAGE_TOKEN: ${{ secrets.PAGE_TOKEN }}
+          USER_TOKEN: ${{ secrets.USER_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          AD_ACCOUNTS: ${{ vars.AD_ACCOUNTS }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || vars.DRY_RUN || '1' }}
+        run: python3 reply.py
+
+      - name: Holatni saqlash
+        if: always()
+        run: |
+          git config user.name "javob-bot"
+          git config user.email "javob-bot@users.noreply.github.com"
+          git add state/replied.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "holat: javob berilgan kommentlar"
+          git pull --rebase --quiet && git push
