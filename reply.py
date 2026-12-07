@@ -251,8 +251,9 @@ def main():
     print(f"Akkaunt: @{ig_user}")
 
     # 2. Postlar: oddiy + reklama
-    media = {}
+    media, post_counts = {}, {}
     for m in get_all(f"{ig_id}/media", page_token, {"fields": "id,comments_count", "limit": MEDIA_LIMIT}, max_pages=1):
+        post_counts[m["id"]] = m.get("comments_count")
         if m.get("comments_count"):
             media[m["id"]] = "post"
     if USER_TOKEN:
@@ -277,15 +278,14 @@ def main():
     print(f"Tekshiriladigan postlar: {len(media)} (reklama: {sum(1 for v in media.values() if v == 'reklama')})")
 
     # 2b. Komment soni o'zgarmagan postlarni qayta o'qimaymiz (API limitini tejash)
-    counts = {}
-    ids = list(media)
-    for i in range(0, len(ids), 50):
+    counts = dict(post_counts)
+    for mid in media:
+        if mid in counts:
+            continue
         try:
-            res = call("GET", "", page_token, {"ids": ",".join(ids[i:i + 50]), "fields": "comments_count"})
-            for k, v in res.items():
-                counts[k] = v.get("comments_count")
+            counts[mid] = call("GET", mid, page_token, {"fields": "comments_count"}).get("comments_count")
         except ApiError as e:
-            print(f"Komment sonini o'qib bo'lmadi: {e}")
+            print(f"{mid}: komment sonini o'qib bo'lmadi: {e}")
     old_counts = state.get("counts", {})
     changed = [m for m in media if counts.get(m) is None or old_counts.get(m) != counts.get(m)]
     print(f"Yangi komment bo'lishi mumkin bo'lgan postlar: {len(changed)}")
