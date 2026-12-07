@@ -1,12 +1,15 @@
 name: Instagram javob
 
+# GitHub bepul jadvalni kechiktiradi (10 daqiqa o'rniga 1-1,5 soat).
+# Shuning uchun bitta ishga tushish ~5,5 soat ishlaydi va har 3 daqiqada tekshiradi.
+# Jadval faqat "o'chib qolsa qayta yoqish" uchun.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "1 = sinov (hech narsa yubormaydi), 0 = jonli"
+        description: "1 = sinov (hech narsa yubormaydi, bir marta), 0 = jonli (uzoq ishlaydi)"
         default: "1"
 
 permissions:
@@ -19,11 +22,11 @@ concurrency:
 jobs:
   javob:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
-      - name: Kommentlarga javob berish
+      - name: Kommentlarga javob berish (har 3 daqiqada)
         env:
           PAGE_TOKEN: ${{ secrets.PAGE_TOKEN }}
           USER_TOKEN: ${{ secrets.USER_TOKEN }}
@@ -31,14 +34,19 @@ jobs:
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           AD_ACCOUNTS: ${{ vars.AD_ACCOUNTS }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || vars.DRY_RUN || '1' }}
-        run: python3 reply.py
-
-      - name: Holatni saqlash
-        if: always()
+          LOOP_MINUTES: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run == '1') && '0' || '330' }}
         run: |
           git config user.name "javob-bot"
           git config user.email "javob-bot@users.noreply.github.com"
-          git add state/replied.json 2>/dev/null || exit 0
-          git diff --cached --quiet && exit 0
-          git commit -m "holat: javob berilgan kommentlar"
-          git pull --rebase --quiet && git push
+          end=$((SECONDS + LOOP_MINUTES * 60))
+          while true; do
+            echo "=== $(date -u +%H:%M) UTC ==="
+            python3 reply.py || echo "xato bo'ldi, keyingi safar yana urinamiz"
+            if [ "$DRY_RUN" = "0" ] && [ -n "$(git status --porcelain state/)" ]; then
+              git add state/replied.json
+              git commit -q -m "holat: javob berilgan kommentlar"
+              git pull -q --rebase && git push -q || echo "push bo'lmadi"
+            fi
+            [ "$SECONDS" -ge "$end" ] && break
+            sleep 180
+          done
