@@ -276,10 +276,26 @@ def main():
                 print(f"Reklamalarni o'qishda xato: {e}")
     print(f"Tekshiriladigan postlar: {len(media)} (reklama: {sum(1 for v in media.values() if v == 'reklama')})")
 
+    # 2b. Komment soni o'zgarmagan postlarni qayta o'qimaymiz (API limitini tejash)
+    counts = {}
+    ids = list(media)
+    for i in range(0, len(ids), 50):
+        try:
+            res = call("GET", "", page_token, {"ids": ",".join(ids[i:i + 50]), "fields": "comments_count"})
+            for k, v in res.items():
+                counts[k] = v.get("comments_count")
+        except ApiError as e:
+            print(f"Komment sonini o'qib bo'lmadi: {e}")
+    old_counts = state.get("counts", {})
+    changed = [m for m in media if counts.get(m) is None or old_counts.get(m) != counts.get(m)]
+    print(f"Yangi komment bo'lishi mumkin bo'lgan postlar: {len(changed)}")
+    done_media = {m for m in media if m not in changed}
+
     # 3. Javobsiz kommentlarni yig'ish
     cutoff = NOW - timedelta(hours=LOOKBACK_HOURS)
     todo, flagged = [], []
-    for mid, source in media.items():
+    for mid in changed:
+        source = media[mid]
         try:
             comments = get_all(
                 f"{mid}/comments", page_token,
@@ -289,6 +305,7 @@ def main():
         except ApiError as e:
             print(f"{source} {mid}: kommentlarni o'qib bo'lmadi: {e}")
             continue
+        done_media.add(mid)
         for c in comments:
             cid = c["id"]
             if cid in state["replied"] or cid in state["flagged"]:
@@ -304,14 +321,14 @@ def main():
                 continue
             action, lang = classify(c.get("text"))
             if action == "reply":
-                todo.append((ts, cid, c, lang, source))
+                todo.append((ts, cid, c, lang, source, mid))
             elif action == "flag":
                 flagged.append((ts, cid, c, source))
 
     # 4. Javob yozish
     todo.sort(key=lambda x: x[0])
     sent = []
-    for ts, cid, c, lang, source in todo[:MAX_REPLIES]:
+    for ts, cid, c, lang, source, _mid in todo[:MAX_REPLIES]:
         message = build_reply(cid, c.get("text"), lang)
         if DRY_RUN:
             print(f"[SINOV] {source} {cid} ({lang}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}\n        -> {message}")
@@ -330,6 +347,10 @@ def main():
         time.sleep(2)
     if len(todo) > MAX_REPLIES:
         print(f"Yana {len(todo) - MAX_REPLIES} ta komment keyingi safarga qoldi.")
+    # javob berilmay qolgan kommentli postlar keyingi safar qayta o'qiladi
+    pending = {t[5] for t in todo if t[1] not in state["replied"]}
+    if not DRY_RUN:
+        state["counts"] = {m: counts[m] for m in done_media if m not in pending and counts.get(m) is not None}
 
     # 5. Shikoyatlar - menejerga
     for ts, cid, c, source in flagged:
