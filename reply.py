@@ -207,6 +207,7 @@ CYR = re.compile(r"[Ѐ-ӿ]")
 LAT = re.compile(r"[A-Za-z]")
 LETTER = re.compile(r"[^\W\d_]")
 MENTION = re.compile(r"@[\w.]+")
+INTEREST = re.compile(r"^[\s+?!.,\d]*[+?][\s+?!.,\d]*$")
 UZ_CYR_LETTERS = re.compile(r"[ўқғҳЎҚҒҲ]")
 UZ_CYR_WORDS = re.compile(r"(нарх|канча|кача|салом|ассалом|асалом|борми|бормы|керак|неча|сотасиз|сумм?|сўм|qancha)", re.I)
 RU_WORDS = re.compile(r"(сколько|цена|цены|стоимост|здравствуй|привет|доставк|можно|почем|почём|интересу|хочу|нужн|размер|какая|какой|есть ли)", re.I)
@@ -252,8 +253,10 @@ TEMPLATES = {
 def classify(text):
     """('skip'|'flag'|'reply', til)"""
     clean = MENTION.sub(" ", text or "")
+    if INTEREST.match(clean):
+        return "reply", "uz_lat"  # "+" / "?" - reklamada "narxini yuboring" degani
     if not LETTER.search(clean):
-        return "skip", None  # faqat emoji yoki faqat @belgilash
+        return "notify", None  # faqat emoji - javob yozmaymiz, lekin guruhga xabar beramiz
     if NEGATIVE.search(clean):
         return "flag", None  # shikoyat - menejer o'zi javob bersin
     cyr, lat = len(CYR.findall(clean)), len(LAT.findall(clean))
@@ -385,6 +388,10 @@ def main():
             counts[mid] = call("GET", mid, page_token, {"fields": "comments_count"}).get("comments_count")
         except ApiError as e:
             print(f"{mid}: komment sonini o'qib bo'lmadi: {e}")
+    if state.get("ver") != 2:  # "+" kommentlar endi javob oladi - barcha postlarni bir marta qayta o'qiymiz
+        state["counts"] = {}
+        if not DRY_RUN:
+            state["ver"] = 2
     old_counts = state.get("counts", {})
     changed = [m for m in media if counts.get(m) is None or old_counts.get(m) != counts.get(m)]
     print(f"Yangi komment bo'lishi mumkin bo'lgan postlar: {len(changed)}")
@@ -392,7 +399,7 @@ def main():
 
     # 3. Javobsiz kommentlarni yig'ish
     cutoff = NOW - timedelta(hours=LOOKBACK_HOURS)
-    todo, flagged = [], []
+    todo, flagged, notify = [], [], []
     for mid in changed:
         source = media[mid]
         try:
@@ -423,6 +430,8 @@ def main():
                 todo.append((ts, cid, c, lang, source, mid))
             elif action == "flag":
                 flagged.append((ts, cid, c, source))
+            elif action == "notify":
+                notify.append((ts, cid, c, source))
 
     # 4. Javob yozish
     todo.sort(key=lambda x: x[0])
@@ -458,6 +467,13 @@ def main():
             continue
         state["flagged"][cid] = ts.isoformat()
         tg_comment(state, cid, f"❗ Salbiy komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
+
+    for ts, cid, c, source in notify[:15]:
+        if DRY_RUN:
+            print(f"[SINOV] EMOJI ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
+            continue
+        state["replied"][cid] = ts.isoformat()  # bir marta xabar beramiz
+        tg_comment(state, cid, f"💬 Yangi komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi (faqat emoji).")
 
     for cid, c, src, message in sent[:15]:
         tg_comment(state, cid, f"💬 Yangi komment ({src}) @{c.get('username')}:\n{(c.get('text') or '')[:500]}\n\n🤖 Bot javobi: {message}")
