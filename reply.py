@@ -100,14 +100,80 @@ def parse_ts(ts):
 
 
 # ---------------------------------------------------------------- Telegram
-def telegram(text):
+def telegram(text, reply_to=None):
+    """Guruhga xabar yuboradi, Telegram message_id ni qaytaradi (yoki None)."""
     if not (TG_BOT_TOKEN and TG_CHAT_ID):
-        return
+        return None
     try:
-        data = urllib.parse.urlencode({"chat_id": TG_CHAT_ID, "text": text[:4000]}).encode()
-        urllib.request.urlopen(f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage", data=data, timeout=20)
+        params = {"chat_id": TG_CHAT_ID, "text": text[:4000]}
+        if reply_to:
+            params["reply_to_message_id"] = reply_to
+            params["allow_sending_without_reply"] = "true"
+        data = urllib.parse.urlencode(params).encode()
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage", data=data, timeout=20) as r:
+            return json.loads(r.read().decode()).get("result", {}).get("message_id")
     except Exception as e:  # Telegram ishlamasa ham bot to'xtamasin
         print(f"Telegram xato: {e}")
+        return None
+
+
+REPLY_HINT = "↩️ Javob yozish uchun shu xabarga Reply (Ответить) qiling - bot uni Instagramga yuboradi."
+
+
+def tg_comment(state, cid, text):
+    """Komment haqida alohida xabar; menejer unga Reply qilsa, javob Instagramga ketadi."""
+    msg_id = telegram(f"{text}\n\n{REPLY_HINT}")
+    if msg_id:
+        m = state.setdefault("tg_map", {})
+        m[str(msg_id)] = cid
+        if len(m) > 500:  # eng eski xabarlarni unutamiz
+            for k in sorted(m, key=int)[:-500]:
+                del m[k]
+
+
+def process_tg_replies(state, page_token):
+    """Menejer guruhda komment xabariga Reply qilsa - o'sha matnni Instagram kommentiga javob qilib yozadi."""
+    if DRY_RUN or not (TG_BOT_TOKEN and TG_CHAT_ID):
+        return
+    params = {"timeout": 0}
+    if state.get("tg_offset"):
+        params["offset"] = state["tg_offset"]
+    try:
+        url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/getUpdates?" + urllib.parse.urlencode(params)
+        with urllib.request.urlopen(url, timeout=20) as r:
+            updates = json.loads(r.read().decode()).get("result", [])
+    except Exception as e:
+        print(f"Telegram javoblarini o'qib bo'lmadi: {e}")
+        return
+    tg_map = state.setdefault("tg_map", {})
+    done = 0
+    for upd in updates:
+        state["tg_offset"] = upd["update_id"] + 1
+        msg = upd.get("message") or {}
+        if str((msg.get("chat") or {}).get("id")) != str(TG_CHAT_ID):
+            continue
+        cid = tg_map.get(str((msg.get("reply_to_message") or {}).get("message_id")))
+        if not cid:
+            continue
+        text = (msg.get("text") or "").strip()
+        if not text:
+            telegram("⚠️ Faqat matnli javobni Instagramga yubora olaman (rasm/ovoz emas).", reply_to=msg.get("message_id"))
+            continue
+        who = (msg.get("from") or {}).get("first_name") or "menejer"
+        try:
+            call("POST", f"{cid}/replies", page_token, {"message": text})
+        except Exception as e:
+            print(f"{cid}: menejer javobi yuborilmadi: {e}")
+            reason = (getattr(e, "error", None) or {}).get("message") or str(e)
+            telegram(f"❌ Instagramga yuborilmadi: {reason}", reply_to=msg.get("message_id"))
+            continue
+        state["replied"].setdefault(cid, NOW.isoformat())
+        done += 1
+        print(f"Menejer ({who}) javobi Instagramga yuborildi: {cid}")
+        telegram("✅ Instagramga yuborildi.", reply_to=msg.get("message_id"))
+        time.sleep(1)
+    if done:
+        print(f"Telegramdan kelgan javoblar: {done}")
 
 
 def find_tg_chat(state):
@@ -278,6 +344,11 @@ def main():
         return 1
     print(f"Akkaunt: @{ig_user}")
 
+    # 1b. Menejerlarning Telegramdagi javoblari -> Instagram
+    if not DRY_RUN and TG_BOT_TOKEN and TG_CHAT_ID:
+        process_tg_replies(state, page_token)
+        save_state(state)  # keyin xato bo'lsa ham bir javob ikki marta ketmasin
+
     # 2. Postlar: oddiy + reklama
     media, post_counts = {}, {}
     for m in get_all(f"{ig_id}/media", page_token, {"fields": "id,comments_count", "limit": MEDIA_LIMIT}, max_pages=1):
@@ -370,7 +441,7 @@ def main():
                 break
             continue
         state["replied"][cid] = ts.isoformat()
-        sent.append((c, source))
+        sent.append((cid, c, source, message))
         print(f"Javob berildi: {source} {cid} ({lang})")
         time.sleep(2)
     if len(todo) > MAX_REPLIES:
@@ -386,11 +457,13 @@ def main():
             print(f"[SINOV] SHIKOYAT ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
             continue
         state["flagged"][cid] = ts.isoformat()
-        telegram(f"❗ Salbiy komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
+        tg_comment(state, cid, f"❗ Salbiy komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
 
-    if sent:
-        lines = [f"• @{c.get('username')} ({src}): {(c.get('text') or '')[:300]}" for c, src in sent[:15]]
-        telegram(f"💬 {len(sent)} ta kommentga javob berildi:\n" + "\n".join(lines))
+    for cid, c, src, message in sent[:15]:
+        tg_comment(state, cid, f"💬 Yangi komment ({src}) @{c.get('username')}:\n{(c.get('text') or '')[:500]}\n\n🤖 Bot javobi: {message}")
+    if len(sent) > 15:
+        lines = [f"• @{c.get('username')} ({src}): {(c.get('text') or '')[:100]}" for _cid, c, src, _m in sent[15:]]
+        telegram(f"💬 Yana {len(sent) - 15} ta kommentga javob berildi:\n" + "\n".join(lines))
     print(f"Natija: javob {len(sent) if not DRY_RUN else 0}, sinovda ko'rsatildi {len(todo[:MAX_REPLIES]) if DRY_RUN else 0}, shikoyat {len(flagged)}")
 
     if not DRY_RUN:
