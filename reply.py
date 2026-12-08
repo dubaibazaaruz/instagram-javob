@@ -210,7 +210,7 @@ MENTION = re.compile(r"@[\w.]+")
 INTEREST = re.compile(r"^[\s+?!.,\d]*[+?][\s+?!.,\d]*$")
 UZ_CYR_LETTERS = re.compile(r"[ўқғҳЎҚҒҲ]")
 UZ_CYR_WORDS = re.compile(r"(нарх|канча|кача|салом|ассалом|асалом|борми|бормы|керак|неча|сотасиз|сумм?|сўм|qancha)", re.I)
-RU_WORDS = re.compile(r"(сколько|цена|цены|стоимост|здравствуй|привет|доставк|можно|почем|почём|интересу|хочу|нужн|размер|какая|какой|есть ли)", re.I)
+RU_WORDS = re.compile(r"(сколько|цена|цены|стоимост|здравствуй|привет|доставк|можно|почем|почём|интересу|хочу|нужн|размер|какая|какой|есть ли|где|магазин|наход|адрес|спасибо|пожалуйста|подскаж)", re.I)
 GREETING = re.compile(r"(assalom|asalom|assalam|salom|ассалом|асалом|салом|салам|здравствуй|привет|добрый)", re.I)
 NEGATIVE = re.compile(
     r"(aldad|aldov|aldash|yolg'?on|yolgon|firib|sifatsiz|yomon|pulimni|qaytaring|"
