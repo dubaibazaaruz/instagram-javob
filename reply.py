@@ -229,10 +229,10 @@ PHONE_RE = re.compile(r"(\+?998[\s-]?\d{2}|\b\d{2})[\s-]?\d{3}[\s-]?\d{2}[\s-]?\
 
 
 def lead_label(text):
-    """Telegram uchun belgi: olmoqchi / oddiy / g'arazli."""
+    """Telegram uchun belgi: olmoqchi yoki oddiy."""
     t = text or ""
     if NEGATIVE.search(t):
-        return "⚠️ G'ARAZLI / SALBIY"
+        return "🙂 Oddiy"
     if PHONE_RE.search(t):
         return "🔥 OLMOQCHI - telefon qoldirdi, qo'ng'iroq qiling!"
     if INTEREST.match(MENTION.sub(" ", t)) or HOT.search(t):
@@ -490,7 +490,7 @@ def main():
             print(f"[SINOV] SHIKOYAT ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
             continue
         state["flagged"][cid] = ts.isoformat()
-        tg_comment(state, cid, f"⚠️ G'ARAZLI / SALBIY ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
+        tg_comment(state, cid, f"🙂 Oddiy ({source}) @{c.get('username')}:\n{c.get('text')}\n\n❗ Salbiy komment - bot javob bermadi, o'zingiz javob bering.")
 
     for ts, cid, c, source in notify[:15]:
         if DRY_RUN:
