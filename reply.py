@@ -219,6 +219,26 @@ NEGATIVE = re.compile(
     re.I,
 )
 
+HOT = re.compile(
+    r"(narx|narh|qancha|necha|pul|so'?m\b|olaman|olmoqchi|sotib|kerak|buyurtma|zakaz|dostavka|yetkaz|manzil|qayerda|qayerdan|bormi|razmer|o'lcham|telefon|nomer|raqam|aloqa|"
+    r"нарх|канча|неча|оламан|керак|буюртма|заказ|етказ|манзил|қаерда|қаердан|борми|ўлчам|"
+    r"цен|сколько|стоим|куп|достав|адрес|где|есть ли|размер|номер|позвон)",
+    re.I,
+)
+PHONE_RE = re.compile(r"(\+?998[\s-]?\d{2}|\b\d{2})[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b")
+
+
+def lead_label(text):
+    """Telegram uchun belgi: olmoqchi / oddiy / g'arazli."""
+    t = text or ""
+    if NEGATIVE.search(t):
+        return "⚠️ G'ARAZLI / SALBIY"
+    if PHONE_RE.search(t):
+        return "🔥 OLMOQCHI - telefon qoldirdi, qo'ng'iroq qiling!"
+    if INTEREST.match(MENTION.sub(" ", t)) or HOT.search(t):
+        return "🔥 OLMOQCHI"
+    return "🙂 Oddiy"
+
 TEMPLATES = {
     "uz_lat": {
         "hello": "Assalomu alaykum! 😊",
@@ -470,17 +490,17 @@ def main():
             print(f"[SINOV] SHIKOYAT ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
             continue
         state["flagged"][cid] = ts.isoformat()
-        tg_comment(state, cid, f"❗ Salbiy komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
+        tg_comment(state, cid, f"⚠️ G'ARAZLI / SALBIY ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
 
     for ts, cid, c, source in notify[:15]:
         if DRY_RUN:
             print(f"[SINOV] EMOJI ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
             continue
         state["replied"][cid] = ts.isoformat()  # bir marta xabar beramiz
-        tg_comment(state, cid, f"💬 Yangi komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi (faqat emoji).")
+        tg_comment(state, cid, f"{lead_label(c.get('text'))} ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi (faqat emoji).")
 
     for cid, c, src, message in sent[:15]:
-        tg_comment(state, cid, f"💬 Yangi komment ({src}) @{c.get('username')}:\n{(c.get('text') or '')[:500]}\n\n🤖 Bot javobi: {message}")
+        tg_comment(state, cid, f"{lead_label(c.get('text'))} ({src}) @{c.get('username')}:\n{(c.get('text') or '')[:500]}\n\n🤖 Bot javobi: {message}")
     if len(sent) > 15:
         lines = [f"• @{c.get('username')} ({src}): {(c.get('text') or '')[:100]}" for _cid, c, src, _m in sent[15:]]
         telegram(f"💬 Yana {len(sent) - 15} ta kommentga javob berildi:\n" + "\n".join(lines))
