@@ -120,9 +120,9 @@ def telegram(text, reply_to=None):
 REPLY_HINT = "↩️ Javob yozish uchun shu xabarga Reply (Ответить) qiling - bot uni Instagramga yuboradi."
 
 
-def tg_comment(state, cid, text):
+def tg_comment(state, cid, links, text):
     """Komment haqida alohida xabar; menejer unga Reply qilsa, javob Instagramga ketadi."""
-    msg_id = telegram(f"{text}\n\n{REPLY_HINT}")
+    msg_id = telegram(f"{text}\n\n{links}\n\n{REPLY_HINT}" if links else f"{text}\n\n{REPLY_HINT}")
     if msg_id:
         m = state.setdefault("tg_map", {})
         m[str(msg_id)] = cid
@@ -238,6 +238,23 @@ def lead_label(text):
     if INTEREST.match(MENTION.sub(" ", t)) or HOT.search(t):
         return "🔥 OLMOQCHI"
     return "🙂 Oddiy"
+
+_PERMALINKS = {}
+
+
+def ig_links(c, token):
+    """Telegramda bosiladigan havolalar: mijoz profili va komment yozilgan post."""
+    user = c.get("username") or ""
+    lines = [f"👤 Profil: https://instagram.com/{user}"] if user else []
+    mid = c.get("_mid")
+    if mid and mid not in _PERMALINKS:
+        try:
+            _PERMALINKS[mid] = call("GET", mid, token, {"fields": "permalink"}).get("permalink")
+        except Exception:
+            _PERMALINKS[mid] = None
+    if mid and _PERMALINKS.get(mid):
+        lines.append(f"📍 Post (komment shu yerda): {_PERMALINKS[mid]}")
+    return "\n".join(lines)
 
 TEMPLATES = {
     "uz_lat": {
@@ -438,6 +455,7 @@ def main():
             if cid in seen:
                 continue
             seen.add(cid)
+            c["_mid"] = mid
             if cid in state["replied"] or cid in state["flagged"]:
                 continue
             if (c.get("username") or "").lower() == ig_user or c.get("hidden"):
@@ -490,17 +508,17 @@ def main():
             print(f"[SINOV] SHIKOYAT ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
             continue
         state["flagged"][cid] = ts.isoformat()
-        tg_comment(state, cid, f"🙂 Oddiy ({source}) @{c.get('username')}:\n{c.get('text')}\n\n❗ Salbiy komment - bot javob bermadi, o'zingiz javob bering.")
+        tg_comment(state, cid, ig_links(c, page_token), f"🙂 Oddiy ({source}) {c.get('username')}:\n{c.get('text')}\n\n❗ Salbiy komment - bot javob bermadi, o'zingiz javob bering.")
 
     for ts, cid, c, source in notify[:15]:
         if DRY_RUN:
             print(f"[SINOV] EMOJI ({source}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}")
             continue
         state["replied"][cid] = ts.isoformat()  # bir marta xabar beramiz
-        tg_comment(state, cid, f"{lead_label(c.get('text'))} ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi (faqat emoji).")
+        tg_comment(state, cid, ig_links(c, page_token), f"{lead_label(c.get('text'))} ({source}) {c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi (faqat emoji).")
 
     for cid, c, src, message in sent[:15]:
-        tg_comment(state, cid, f"{lead_label(c.get('text'))} ({src}) @{c.get('username')}:\n{(c.get('text') or '')[:500]}\n\n🤖 Bot javobi: {message}")
+        tg_comment(state, cid, ig_links(c, page_token), f"{lead_label(c.get('text'))} ({src}) {c.get('username')}:\n{(c.get('text') or '')[:500]}\n\n🤖 Bot javobi: {message}")
     if len(sent) > 15:
         lines = [f"• @{c.get('username')} ({src}): {(c.get('text') or '')[:100]}" for _cid, c, src, _m in sent[15:]]
         telegram(f"💬 Yana {len(sent) - 15} ta kommentga javob berildi:\n" + "\n".join(lines))
