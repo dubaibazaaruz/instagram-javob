@@ -110,6 +110,31 @@ def telegram(text):
         print(f"Telegram xato: {e}")
 
 
+def find_tg_chat(state):
+    """TG_CHAT_ID berilmagan bo'lsa, bot qo'shilgan guruhni o'zi topadi."""
+    global TG_CHAT_ID
+    if TG_CHAT_ID or not TG_BOT_TOKEN:
+        return
+    if state.get("tg_chat"):
+        TG_CHAT_ID = state["tg_chat"]
+        return
+    try:
+        url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/getUpdates"
+        with urllib.request.urlopen(url, timeout=20) as r:
+            updates = json.loads(r.read().decode()).get("result", [])
+    except Exception as e:
+        print(f"Telegram guruhni topib bo'lmadi: {e}")
+        return
+    for upd in reversed(updates):
+        chat = (upd.get("message") or upd.get("my_chat_member") or {}).get("chat") or {}
+        if chat.get("type") in ("group", "supergroup"):
+            TG_CHAT_ID = state["tg_chat"] = str(chat["id"])
+            print(f"Telegram guruh topildi: {chat.get('title')}")
+            telegram("✅ Dubai Bazaar Instagram bot ulandi. Yangi kommentlar va salbiy izohlar shu guruhga keladi.")
+            return
+    print("Telegram guruh topilmadi: botni guruhga qo'shib, guruhga /start yozing.")
+
+
 # ---------------------------------------------------------------- matn tahlili
 CYR = re.compile(r"[Ѐ-ӿ]")
 LAT = re.compile(r"[A-Za-z]")
@@ -131,27 +156,27 @@ TEMPLATES = {
         "hello": "Assalomu alaykum! 😊",
         "hello_back": "Vaalaykum assalom! 😊",
         "bodies": [
-            f"Narx va to'liq ma'lumot uchun Direktga telefon raqamingizni qoldiring, menejerlarimiz Telegram orqali bog'lanishadi. Yoki {PHONE} ga qo'ng'iroq qiling.",
-            f"Narx va batafsil ma'lumotni Direktda yozib beramiz 📩 Telefon raqamingizni qoldiring yoki {PHONE} ga qo'ng'iroq qiling.",
-            f"Direktga yozing yoki telefon raqamingizni qoldiring, menejerimiz tez orada bog'lanadi. Tel: {PHONE}",
+            "Qiziqishingiz uchun rahmat! Narxi va barcha rasmlar Telegram kanalimizda: t.me/Ploshadka_DubaiBazaar. Buyurtma uchun Direktga yozing yoki telefon raqamingizni qoldiring, menejerimiz o'zi qo'ng'iroq qiladi 📞",
+            "Bu mahsulot hozir sotuvda ✅ O'zbekiston bo'ylab yetkazib beramiz 🚚 Narxini bilish uchun Direktga \"narx\" deb yozing yoki 📞 +998 99 330 83 83 ga qo'ng'iroq qiling.",
+            "Narx va o'lchamlarni Direktda aytib beramiz 📩 Telefon raqamingizni qoldirsangiz, menejerimiz tez orada bog'lanadi. Do'konimiz: Xalqaro Ark Buloq bozori, F3-18.",
         ],
     },
     "uz_cyr": {
         "hello": "Ассалому алайкум! 😊",
         "hello_back": "Ваалайкум ассалом! 😊",
         "bodies": [
-            f"Нарх ва тўлиқ маълумот учун Директга телефон рақамингизни қолдиринг, менежерларимиз Telegram орқали боғланишади. Ёки {PHONE} га қўнғироқ қилинг.",
-            f"Нарх ва батафсил маълумотни Директда ёзиб берамиз 📩 Телефон рақамингизни қолдиринг ёки {PHONE} га қўнғироқ қилинг.",
-            f"Директга ёзинг ёки телефон рақамингизни қолдиринг, менежеримиз тез орада боғланади. Тел: {PHONE}",
+            "Қизиқишингиз учун раҳмат! Нархи ва барча расмлар Telegram каналимизда: t.me/Ploshadka_DubaiBazaar. Буюртма учун Директга ёзинг ёки телефон рақамингизни қолдиринг, менежеримиз ўзи қўнғироқ қилади 📞",
+            "Бу маҳсулот ҳозир сотувда ✅ Ўзбекистон бўйлаб етказиб берамиз 🚚 Нархини билиш учун Директга \"нархи\" деб ёзинг ёки 📞 +998 99 330 83 83 га қўнғироқ қилинг.",
+            "Нарх ва ўлчамларни Директда айтиб берамиз 📩 Телефон рақамингизни қолдирсангиз, менежеримиз тез орада боғланади. Дўконимиз: Халқаро Арк Булоқ бозори, F3-18.",
         ],
     },
     "ru": {
         "hello": "Здравствуйте! 😊",
         "hello_back": "Здравствуйте! 😊",
         "bodies": [
-            f"Цену и подробности напишем в Директ — оставьте, пожалуйста, номер телефона, менеджер свяжется с вами в Telegram. Или звоните: {PHONE}.",
-            f"Подробности и цену отправим в Директ 📩 Оставьте номер телефона или звоните: {PHONE}.",
-            f"Напишите нам в Директ или оставьте номер телефона — менеджер скоро свяжется. Тел: {PHONE}",
+            "Спасибо за интерес! Цены и все фото — в нашем Telegram-канале: t.me/Ploshadka_DubaiBazaar. Для заказа напишите в Директ или оставьте номер телефона — менеджер сам вам позвонит 📞",
+            "Этот товар сейчас в продаже ✅ Доставка по всему Узбекистану 🚚 Чтобы узнать цену, напишите в Директ «цена» или звоните 📞 +998 99 330 83 83.",
+            "Цены и размеры подскажем в Директе 📩 Оставьте номер телефона — менеджер скоро свяжется. Наш магазин: рынок «Халқаро Арк Булоқ», F3-18.",
         ],
     },
 }
@@ -225,6 +250,8 @@ def main():
         print("PAGE_TOKEN yoki USER_TOKEN secret qo'yilmagan.")
         return 1
     state = load_state()
+    if not DRY_RUN:
+        find_tg_chat(state)
     print(f"Rejim: {'SINOV (hech narsa yuborilmaydi)' if DRY_RUN else 'JONLI'}")
 
     # 1. Token va Instagram akkaunt
