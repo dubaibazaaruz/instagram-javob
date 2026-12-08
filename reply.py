@@ -263,7 +263,7 @@ TEMPLATES = {
         "bodies": [
             "Qiziqishingiz uchun rahmat! Narxi va barcha rasmlar Telegram kanalimizda: t.me/Ploshadka_DubaiBazaar. Buyurtma uchun Direktga yozing yoki telefon raqamingizni qoldiring, menejerimiz o'zi qo'ng'iroq qiladi 📞",
             "Bu mahsulot hozir sotuvda ✅ O'zbekiston bo'ylab yetkazib beramiz 🚚 Narxini bilish uchun Direktga \"narx\" deb yozing yoki 📞 +998 99 330 83 83 ga qo'ng'iroq qiling.",
-            "Narx va o'lchamlarni Direktda aytib beramiz 📩 Telefon raqamingizni qoldirsangiz, menejerimiz tez orada bog'lanadi. Do'konimiz: Xalqaro Ark Buloq bozori, F3-18.",
+            "Narx va o'lchamlarni Direktda aytib beramiz 📩 Telefon raqamingizni qoldirsangiz, menejerimiz tez orada bog'lanadi.",
         ],
     },
     "uz_cyr": {
@@ -272,7 +272,7 @@ TEMPLATES = {
         "bodies": [
             "Қизиқишингиз учун раҳмат! Нархи ва барча расмлар Telegram каналимизда: t.me/Ploshadka_DubaiBazaar. Буюртма учун Директга ёзинг ёки телефон рақамингизни қолдиринг, менежеримиз ўзи қўнғироқ қилади 📞",
             "Бу маҳсулот ҳозир сотувда ✅ Ўзбекистон бўйлаб етказиб берамиз 🚚 Нархини билиш учун Директга \"нархи\" деб ёзинг ёки 📞 +998 99 330 83 83 га қўнғироқ қилинг.",
-            "Нарх ва ўлчамларни Директда айтиб берамиз 📩 Телефон рақамингизни қолдирсангиз, менежеримиз тез орада боғланади. Дўконимиз: Халқаро Арк Булоқ бозори, F3-18.",
+            "Нарх ва ўлчамларни Директда айтиб берамиз 📩 Телефон рақамингизни қолдирсангиз, менежеримиз тез орада боғланади.",
         ],
     },
     "ru": {
@@ -281,7 +281,7 @@ TEMPLATES = {
         "bodies": [
             "Спасибо за интерес! Цены и все фото — в нашем Telegram-канале: t.me/Ploshadka_DubaiBazaar. Для заказа напишите в Директ или оставьте номер телефона — менеджер сам вам позвонит 📞",
             "Этот товар сейчас в продаже ✅ Доставка по всему Узбекистану 🚚 Чтобы узнать цену, напишите в Директ «цена» или звоните 📞 +998 99 330 83 83.",
-            "Цены и размеры подскажем в Директе 📩 Оставьте номер телефона — менеджер скоро свяжется. Наш магазин: рынок «Халқаро Арк Булоқ», F3-18.",
+            "Цены и размеры подскажем в Директе 📩 Оставьте номер телефона — менеджер скоро свяжется.",
         ],
     },
 }
@@ -309,10 +309,26 @@ def classify(text):
     return "reply", lang
 
 
+ADDRESS = re.compile(
+    r"(manzil|qayerda|qayerdan|qatta|joylash|adres|do'?kon|dokon|mo'ljal|orientir|"
+    r"манзил|қаерда|каерда|қаердан|жойлаш|дўкон|дукон|мўлжал|"
+    r"адрес|где\b|магазин|ориентир|находит)",
+    re.I,
+)
+
+ADDRESS_REPLY = {
+    "uz_lat": "Do'konimiz manzili: Xalqaro Ark Buloq bozori, F3-18 📍 (Ipodrom va Solnechniy kanstovar bozori oralig'ida). O'zbekiston bo'ylab yetkazib berish ham bor 🚚 Batafsil ma'lumot uchun Direktga yozing.",
+    "uz_cyr": "Дўконимиз манзили: Халқаро Арк Булоқ бозори, F3-18 📍 (Ипподром ва Солнечный канцтовар бозори оралиғида). Ўзбекистон бўйлаб етказиб бериш ҳам бор 🚚 Батафсил маълумот учун Директга ёзинг.",
+    "ru": "Наш магазин: рынок «Халқаро Арк Булоқ», F3-18 📍 (между Ипподромом и рынком «Солнечный»). Есть доставка по всему Узбекистану 🚚 Подробности — в Директе.",
+}
+
+
 def build_reply(comment_id, text, lang):
     t = TEMPLATES[lang]
-    variant = int(hashlib.sha1(comment_id.encode()).hexdigest(), 16) % len(t["bodies"])
     hello = t["hello_back"] if GREETING.search(text or "") else t["hello"]
+    if ADDRESS.search(text or ""):  # manzil so'ragan - manzilni aytamiz
+        return f"{hello} {ADDRESS_REPLY[lang]}"
+    variant = int(hashlib.sha1(comment_id.encode()).hexdigest(), 16) % len(t["bodies"])
     return f"{hello} {t['bodies'][variant]}"
 
 
