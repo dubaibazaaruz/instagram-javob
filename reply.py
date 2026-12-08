@@ -400,6 +400,7 @@ def main():
     # 3. Javobsiz kommentlarni yig'ish
     cutoff = NOW - timedelta(hours=LOOKBACK_HOURS)
     todo, flagged, notify = [], [], []
+    seen = set()  # reklama va oddiy post bir xil kommentlarni qaytaradi - har biriga bir marta
     for mid in changed:
         source = media[mid]
         try:
@@ -414,6 +415,9 @@ def main():
         done_media.add(mid)
         for c in comments:
             cid = c["id"]
+            if cid in seen:
+                continue
+            seen.add(cid)
             if cid in state["replied"] or cid in state["flagged"]:
                 continue
             if (c.get("username") or "").lower() == ig_user or c.get("hidden"):
