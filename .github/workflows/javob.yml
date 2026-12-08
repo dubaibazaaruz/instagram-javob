@@ -40,6 +40,7 @@ jobs:
           git config user.email "javob-bot@users.noreply.github.com"
           end=$((SECONDS + LOOP_MINUTES * 60))
           while true; do
+            git pull -q --rebase || echo "yangi kodni olib bo'lmadi"  # kod yangilansa, darhol ishlatiladi
             echo "=== $(date -u +%H:%M) UTC ==="
             python3 reply.py || echo "xato bo'ldi, keyingi safar yana urinamiz"
             if [ "$DRY_RUN" = "0" ] && [ -n "$(git status --porcelain state/)" ]; then
