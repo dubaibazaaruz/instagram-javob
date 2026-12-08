@@ -126,13 +126,14 @@ def find_tg_chat(state):
         print(f"Telegram guruhni topib bo'lmadi: {e}")
         return
     for upd in reversed(updates):
-        chat = (upd.get("message") or upd.get("my_chat_member") or {}).get("chat") or {}
-        if chat.get("type") in ("group", "supergroup"):
+        src = upd.get("message") or upd.get("channel_post") or upd.get("my_chat_member") or {}
+        chat = src.get("chat") or {}
+        if chat.get("type") in ("group", "supergroup", "channel"):
             TG_CHAT_ID = state["tg_chat"] = str(chat["id"])
             print(f"Telegram guruh topildi: {chat.get('title')}")
             telegram("✅ Dubai Bazaar Instagram bot ulandi. Yangi kommentlar va salbiy izohlar shu guruhga keladi.")
             return
-    print("Telegram guruh topilmadi: botni guruhga qo'shib, guruhga /start yozing.")
+    print("Telegram guruh topilmadi: botni guruhga (yoki kanalga admin qilib) qo'shib, /start yozing.")
 
 
 # ---------------------------------------------------------------- matn tahlili
