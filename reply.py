@@ -389,7 +389,7 @@ def main():
         telegram(f"❗ Salbiy komment ({source}) @{c.get('username')}:\n{c.get('text')}\n\nBot javob bermadi - o'zingiz javob bering.")
 
     if sent:
-        lines = [f"• @{c.get('username')} ({src}): {(c.get('text') or '')[:60]}" for c, src in sent[:20]]
+        lines = [f"• @{c.get('username')} ({src}): {(c.get('text') or '')[:300]}" for c, src in sent[:15]]
         telegram(f"💬 {len(sent)} ta kommentga javob berildi:\n" + "\n".join(lines))
     print(f"Natija: javob {len(sent) if not DRY_RUN else 0}, sinovda ko'rsatildi {len(todo[:MAX_REPLIES]) if DRY_RUN else 0}, shikoyat {len(flagged)}")
 
