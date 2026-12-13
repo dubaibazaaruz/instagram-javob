@@ -261,27 +261,27 @@ TEMPLATES = {
         "hello": "Assalomu alaykum! 😊",
         "hello_back": "Vaalaykum assalom! 😊",
         "bodies": [
-            "Qiziqishingiz uchun rahmat! Narxi va barcha rasmlar Telegram kanalimizda: t.me/Ploshadka_DubaiBazaar. Buyurtma uchun Direktga yozing yoki telefon raqamingizni qoldiring, menejerimiz o'zi qo'ng'iroq qiladi 📞",
-            "Bu mahsulot hozir sotuvda ✅ O'zbekiston bo'ylab yetkazib beramiz 🚚 Narxini bilish uchun Direktga \"narx\" deb yozing yoki 📞 +998 99 330 83 83 ga qo'ng'iroq qiling.",
-            "Narx va o'lchamlarni Direktda aytib beramiz 📩 Telefon raqamingizni qoldirsangiz, menejerimiz tez orada bog'lanadi.",
+            "Qiziqishingiz uchun rahmat! Narxi va to'liq ma'lumot uchun Direktga yozing yoki 📞 +998 33 009 83 83 ga qo'ng'iroq qiling.",
+            "Bu mahsulot hozir sotuvda ✅ O'zbekiston bo'ylab yetkazib beramiz 🚚 Narxini bilish uchun Direktga \"narx\" deb yozing yoki 📞 +998 33 009 83 83 ga qo'ng'iroq qiling.",
+            "Narx va o'lchamlarni Direktda aytib beramiz 📩 Telefon raqamingizni qoldiring yoki o'zingiz qo'ng'iroq qiling: 📞 +998 33 009 83 83",
         ],
     },
     "uz_cyr": {
         "hello": "Ассалому алайкум! 😊",
         "hello_back": "Ваалайкум ассалом! 😊",
         "bodies": [
-            "Қизиқишингиз учун раҳмат! Нархи ва барча расмлар Telegram каналимизда: t.me/Ploshadka_DubaiBazaar. Буюртма учун Директга ёзинг ёки телефон рақамингизни қолдиринг, менежеримиз ўзи қўнғироқ қилади 📞",
-            "Бу маҳсулот ҳозир сотувда ✅ Ўзбекистон бўйлаб етказиб берамиз 🚚 Нархини билиш учун Директга \"нархи\" деб ёзинг ёки 📞 +998 99 330 83 83 га қўнғироқ қилинг.",
-            "Нарх ва ўлчамларни Директда айтиб берамиз 📩 Телефон рақамингизни қолдирсангиз, менежеримиз тез орада боғланади.",
+            "Қизиқишингиз учун раҳмат! Нархи ва тўлиқ маълумот учун Директга ёзинг ёки 📞 +998 33 009 83 83 га қўнғироқ қилинг.",
+            "Бу маҳсулот ҳозир сотувда ✅ Ўзбекистон бўйлаб етказиб берамиз 🚚 Нархини билиш учун Директга \"нархи\" деб ёзинг ёки 📞 +998 33 009 83 83 га қўнғироқ қилинг.",
+            "Нарх ва ўлчамларни Директда айтиб берамиз 📩 Телефон рақамингизни қолдиринг ёки ўзингиз қўнғироқ қилинг: 📞 +998 33 009 83 83",
         ],
     },
     "ru": {
         "hello": "Здравствуйте! 😊",
         "hello_back": "Здравствуйте! 😊",
         "bodies": [
-            "Спасибо за интерес! Цены и все фото — в нашем Telegram-канале: t.me/Ploshadka_DubaiBazaar. Для заказа напишите в Директ или оставьте номер телефона — менеджер сам вам позвонит 📞",
-            "Этот товар сейчас в продаже ✅ Доставка по всему Узбекистану 🚚 Чтобы узнать цену, напишите в Директ «цена» или звоните 📞 +998 99 330 83 83.",
-            "Цены и размеры подскажем в Директе 📩 Оставьте номер телефона — менеджер скоро свяжется.",
+            "Спасибо за интерес! Цену и подробности напишем в Директе или звоните 📞 +998 33 009 83 83.",
+            "Этот товар сейчас в продаже ✅ Доставка по всему Узбекистану 🚚 Чтобы узнать цену, напишите в Директ «цена» или звоните 📞 +998 33 009 83 83.",
+            "Цены и размеры подскажем в Директе 📩 Оставьте номер телефона или звоните сами: 📞 +998 33 009 83 83",
         ],
     },
 }
@@ -317,9 +317,9 @@ ADDRESS = re.compile(
 )
 
 ADDRESS_REPLY = {
-    "uz_lat": "Do'konimiz manzili: Xalqaro Ark Buloq bozori, F3-18 📍 (Ipodrom va Solnechniy kanstovar bozori oralig'ida). O'zbekiston bo'ylab yetkazib berish ham bor 🚚 Batafsil ma'lumot uchun Direktga yozing.",
-    "uz_cyr": "Дўконимиз манзили: Халқаро Арк Булоқ бозори, F3-18 📍 (Ипподром ва Солнечный канцтовар бозори оралиғида). Ўзбекистон бўйлаб етказиб бериш ҳам бор 🚚 Батафсил маълумот учун Директга ёзинг.",
-    "ru": "Наш магазин: рынок «Халқаро Арк Булоқ», F3-18 📍 (между Ипподромом и рынком «Солнечный»). Есть доставка по всему Узбекистану 🚚 Подробности — в Директе.",
+    "uz_lat": "Do'konimiz manzili: Xalqaro Ark Buloq bozori, F3-18 📍 (Ipodrom va Solnechniy kanstovar bozori oralig'ida). O'zbekiston bo'ylab yetkazib berish ham bor 🚚 Batafsil ma'lumot: 📞 +998 33 009 83 83",
+    "uz_cyr": "Дўконимиз манзили: Халқаро Арк Булоқ бозори, F3-18 📍 (Ипподром ва Солнечный канцтовар бозори оралиғида). Ўзбекистон бўйлаб етказиб бериш ҳам бор 🚚 Батафсил маълумот: 📞 +998 33 009 83 83",
+    "ru": "Наш магазин: рынок «Халқаро Арк Булоқ», F3-18 📍 (между Ипподромом и рынком «Солнечный»). Есть доставка по всему Узбекистану 🚚 Подробности: 📞 +998 33 009 83 83",
 }
 
 
