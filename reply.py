@@ -323,11 +323,116 @@ ADDRESS_REPLY = {
 }
 
 
-def build_reply(comment_id, text, lang):
+# ---------------------------------------------------------------- narxlar
+# NARX O'ZGARSA, FAQAT SHU JOYNI TAHRIRLANG. Tasdiqlangan: 2026-12-19.
+# Mahsulot narxini umuman aytmaslik uchun uning qatorini o'chiring.
+PRICES = {
+    "tyubing": {
+        "uz_lat": "Tyubing chegirma narxlari: 80 sm - 400 000, 90 sm - 500 000, 120 sm - 880 000 so'm 🛷 Qaysi o'lcham kerak?",
+        "uz_cyr": "Тюбинг чегирма нархлари: 80 см - 400 000, 90 см - 500 000, 120 см - 880 000 сўм 🛷 Қайси ўлчам керак?",
+        "ru": "Цены на тюбинг со скидкой: 80 см - 400 000, 90 см - 500 000, 120 см - 880 000 сум 🛷 Какой размер нужен?",
+    },
+    "koptok": {
+        "uz_lat": "Quruq basseyn koptogi (75 mm): 1-sort 1 000 so'm, 2-sort 800 so'm. Bir qopda 500 ta 🔵 Nechta kerak?",
+        "uz_cyr": "Қуруқ бассейн коптоги (75 мм): 1-сорт 1 000 сўм, 2-сорт 800 сўм. Бир қопда 500 та 🔵 Нечта керак?",
+        "ru": "Шарики для сухого бассейна (75 мм): 1 сорт 1 000 сум, 2 сорт 800 сум. В мешке 500 шт 🔵 Сколько нужно?",
+    },
+    "lego": {
+        "uz_lat": "Lego narxlari: 282 donalik to'plam 340 000 so'm, 36 donalik katta bloklar 690 000 so'm 🧱 Bolangiz necha yoshda?",
+        "uz_cyr": "Лего нархлари: 282 доналик тўплам 340 000 сўм, 36 доналик катта блоклар 690 000 сўм 🧱 Болангиз неча ёшда?",
+        "ru": "Цены на лего: набор 282 шт 340 000 сум, крупные блоки 36 шт 690 000 сум 🧱 Сколько лет ребёнку?",
+    },
+    "stul": {
+        "uz_lat": "Stullar chegirma bilan: kichik 60 000, o'rta 75 000, katta 100 000 so'm 🪑 Nechta kerak?",
+        "uz_cyr": "Стуллар чегирма билан: кичик 60 000, ўрта 75 000, катта 100 000 сўм 🪑 Нечта керак?",
+        "ru": "Стульчики со скидкой: маленький 60 000, средний 75 000, большой 100 000 сум 🪑 Сколько нужно?",
+    },
+    "maydoncha": {
+        "uz_lat": "Maydoncha narxi o'lchamiga bog'liq. Masalan, 490×200×310 sm li maydoncha chegirma bilan 19 900 000 so'm 🛝 Joyingiz necha metr?",
+        "uz_cyr": "Майдонча нархи ўлчамига боғлиқ. Масалан, 490×200×310 см ли майдонча чегирма билан 19 900 000 сўм 🛝 Жойингиз неча метр?",
+        "ru": "Цена площадки зависит от размера. Например, площадка 490×200×310 см со скидкой 19 900 000 сум 🛝 Какого размера ваше место?",
+    },
+}
+PRICE_TAIL = {
+    "uz_lat": "Buyurtma: Direkt yoki 📞 +998 33 009 83 83",
+    "uz_cyr": "Буюртма: Директ ёки 📞 +998 33 009 83 83",
+    "ru": "Заказ: Директ или 📞 +998 33 009 83 83",
+}
+PRODUCT_RE = {
+    "tyubing": re.compile(r"(\bt(yu|iu|u)b\w*|vatrushk|тюб\w*|тубин\w*|ватрушк)", re.I),
+    "koptok": re.compile(r"(\bk[oa]pto[kg]|копто[кг]|\bшарик)", re.I),
+    "lego": re.compile(r"(\blego|\bлего)", re.I),
+    "stul": re.compile(r"(\bstul|\bстул)", re.I),
+    "maydoncha": re.compile(r"(maydoncha|o.?yingoh|playground|майдонча|ўйингоҳ|площадк)", re.I),
+}
+# Bu so'zlar bo'lsa, gap boshqa mahsulot haqida - narx aytmaymiz
+OTHER_PRODUCT = re.compile(
+    r"(batut|trampolin|gorka|sirpan|karusel|kachel|balans|labirint|manej|mashina|stol\b|gazon|tatami|piramida|basseyn qancha|"
+    r"батут|трамплин|горка|сирпан|карусел|качел|баланс|лабиринт|манеж|машина|стол\b|газон|татами|пирамида)", re.I)
+# Post matnida shular bo'lsa, post bo'yicha narx aytmaymiz (boshqa model yoki umumiy post)
+POST_SKIP = {
+    "tyubing": re.compile(r"(gorka|горка)", re.I),
+    "koptok": re.compile(r"(labirint|manej|bomber|лабиринт|манеж)", re.I),
+    "maydoncha": re.compile(r"(workout|turnik|trampolin|batut|byd|zavod|premium|soft ?play|skameyka|artikul|brend|batut)", re.I),
+}
+TEXT_SKIP = {
+    "stul": re.compile(r"(luxury|pilsan|lift|hashamatli)", re.I),
+    "lego": re.compile(r"(xxxl|study table|stol \+)", re.I),
+}
+WHOLESALE = re.compile(r"(optom|ulgurji|оптом|улгуржи)", re.I)
+ASKS_PRICE = re.compile(
+    r"(nar|nax|barx|nec|nech|neç|nich|nych|qan[c\s]|qanc|kanc|\bsum|\bso'?m|pul|sena|"
+    r"нар|нах|неч|канч|канш|қанч|пул|сўм|сум|цен|сколько|стоит|стоим|бахо|баҳо)", re.I)
+SIZE_ONLY = re.compile(r"^\s*(80|90|100|120)\s*(sm|cm|см)?\s*\??\s*$", re.I)
+
+_CAPTIONS = {}
+
+
+def post_caption(mid, token):
+    """Post matni (hashtag va @akkauntlarsiz). O'qib bo'lmasa - bo'sh matn."""
+    if not mid:
+        return ""
+    if mid not in _CAPTIONS:
+        try:
+            cap = call("GET", mid, token, {"fields": "caption"}).get("caption") or ""
+        except Exception:
+            cap = ""
+        _CAPTIONS[mid] = re.sub(r"[#@]\S+", " ", cap)
+    return _CAPTIONS[mid]
+
+
+def find_product(text, caption):
+    """Qaysi mahsulot so'ralyapti: avval komment matni, keyin post matni. Aniq bo'lmasa None."""
+    clean = MENTION.sub(" ", text or "")
+    if WHOLESALE.search(clean):
+        return None
+    in_text = [p for p, rx in PRODUCT_RE.items() if rx.search(clean)]
+    if in_text:
+        p = in_text[0]
+        if len(in_text) > 1 or OTHER_PRODUCT.search(clean) or (p in TEXT_SKIP and TEXT_SKIP[p].search(caption)):
+            return None
+        return p
+    if OTHER_PRODUCT.search(clean):
+        return None
+    if not (INTEREST.match(clean) or ASKS_PRICE.search(clean) or SIZE_ONLY.match(clean)):
+        return None
+    in_post = [p for p in POST_SKIP if PRODUCT_RE[p].search(caption)]
+    if len(in_post) != 1 or POST_SKIP[in_post[0]].search(caption):
+        return None
+    return in_post[0]
+
+
+def build_reply(comment_id, text, lang, caption=""):
     t = TEMPLATES[lang]
     hello = t["hello_back"] if GREETING.search(text or "") else t["hello"]
+    product = find_product(text, caption)
+    price = PRICES.get(product, {}).get(lang) if product else None
     if ADDRESS.search(text or ""):  # manzil so'ragan - manzilni aytamiz
+        if price and ASKS_PRICE.search(text or ""):  # narxni ham so'ragan
+            return f"{hello} {price} {ADDRESS_REPLY[lang]}"
         return f"{hello} {ADDRESS_REPLY[lang]}"
+    if price:
+        return f"{hello} {price} {PRICE_TAIL[lang]}"
     variant = int(hashlib.sha1(comment_id.encode()).hexdigest(), 16) % len(t["bodies"])
     return f"{hello} {t['bodies'][variant]}"
 
@@ -495,7 +600,7 @@ def main():
     todo.sort(key=lambda x: x[0])
     sent = []
     for ts, cid, c, lang, source, _mid in todo[:MAX_REPLIES]:
-        message = build_reply(cid, c.get("text"), lang)
+        message = build_reply(cid, c.get("text"), lang, post_caption(_mid, page_token))
         if DRY_RUN:
             print(f"[SINOV] {source} {cid} ({lang}) @{c.get('username')}: {(c.get('text') or '')[:80]!r}\n        -> {message}")
             continue
